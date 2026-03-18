@@ -22,6 +22,53 @@ This project focuses on request identification, concurrent scheduling, and resul
 - thread-pool based concurrent inference dispatch
 - result return via vLLM / OpenAI-compatible backends
 
+## Why This Project Exists
+
+Once an LLM service is no longer just a single chat endpoint, but needs to support multiple devices, multiple time scales, or multiple prediction tasks at once, matching requests back to results becomes a real engineering problem.
+
+- concurrent requests can easily get mixed up
+- upstream systems often need to keep their own task identifiers
+- the service layer has to balance concurrency, traceability, and result return
+- debugging becomes harder as the inference chain grows
+
+This project is designed around one core question: how to track requests, schedule them, and return results to the correct caller reliably.
+
+## How To Use It
+
+A typical usage pattern is:
+
+1. The upstream system generates a UUID or business key for each request.
+2. The request payload and UUID are sent together to the inference gateway.
+3. The service dispatches the request internally and handles concurrent model calls.
+4. The final response returns with the original UUID so the caller can safely map it back into storage or workflow state.
+
+It is useful for:
+
+- industrial monitoring and forecasting systems
+- multi-device status analysis tasks
+- LLM services that require request-level traceability
+- API gateways that bridge existing business systems and model backends
+
+## How The Project Works
+
+The prototype can be understood in three layers:
+
+- interface layer
+  - receives external requests and parses the message plus unique identifier
+- scheduling layer
+  - uses a thread pool or task pool to handle concurrent jobs
+- model invocation layer
+  - forwards inputs to vLLM or another OpenAI-compatible backend and maps outputs back to the original request
+
+The key value here is not just providing another chat API, but making task-state management clearer under concurrent workloads.
+
+## How It Helps Others
+
+- helps engineering teams build more controllable multi-request inference services
+- helps upstream systems preserve a stable request identity chain
+- helps debugging and log tracing become easier
+- helps LLM projects build a production-style gateway faster
+
 ## Source Origin
 
 - derived from internal prototypes for UUID-tracked inference dispatch
