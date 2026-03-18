@@ -4,6 +4,14 @@
 
 `LLM-UUID-Dispatcher` is a prototype inference gateway for multi-request LLM workloads. Its core goal is to preserve a unique identifier for each request and return the correct result under concurrent execution.
 
+## At A Glance
+
+- Project type: a request-tracking and dispatch gateway in front of model serving
+- Core goal: handle identifier propagation, concurrent scheduling, and result mapping
+- Best for: engineering teams building industrial monitoring, forecasting, or multi-device inference APIs
+- Dependency: requires an existing reachable model-serving backend
+- Current stage: initial open-source release focused on request management and gateway design
+
 ## Project Positioning
 
 In industrial monitoring, forecasting, and multi-device inference scenarios, teams often face:
