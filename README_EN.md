@@ -22,6 +22,19 @@ This project focuses on request identification, concurrent scheduling, and resul
 - thread-pool based concurrent inference dispatch
 - result return via vLLM / OpenAI-compatible backends
 
+## Prerequisites
+
+This repository is not a standalone LLM inference engine. It sits between upstream business systems and an existing model-serving backend.
+
+Before using it, you should already have:
+
+1. a working model-serving backend
+2. ideally an OpenAI-compatible inference endpoint, or your own adapter
+3. a clear unique identifier strategy such as UUID, task id, or device id
+4. a decision about whether your workflow is synchronous or should evolve into async task handling
+
+If the underlying model service is unavailable, this repository cannot produce inference results on its own.
+
 ## Why This Project Exists
 
 Once an LLM service is no longer just a single chat endpoint, but needs to support multiple devices, multiple time scales, or multiple prediction tasks at once, matching requests back to results becomes a real engineering problem.
@@ -37,10 +50,11 @@ This project is designed around one core question: how to track requests, schedu
 
 A typical usage pattern is:
 
-1. The upstream system generates a UUID or business key for each request.
-2. The request payload and UUID are sent together to the inference gateway.
-3. The service dispatches the request internally and handles concurrent model calls.
-4. The final response returns with the original UUID so the caller can safely map it back into storage or workflow state.
+1. Prepare a reachable model-serving backend such as a vLLM service.
+2. The upstream system generates a UUID or business key for each request.
+3. The request payload and UUID are sent together to the inference gateway.
+4. The service dispatches the request internally and handles concurrent model calls.
+5. The final response returns with the original UUID so the caller can safely map it back into storage or workflow state.
 
 It is useful for:
 
@@ -61,6 +75,26 @@ The prototype can be understood in three layers:
   - forwards inputs to vLLM or another OpenAI-compatible backend and maps outputs back to the original request
 
 The key value here is not just providing another chat API, but making task-state management clearer under concurrent workloads.
+
+## What Needs To Be Configured
+
+At minimum, you need to define:
+
+- the underlying model-service endpoint
+  - for example, a vLLM or OpenAI-compatible backend
+- the unique request identifier field
+  - such as `uuid`, `task_id`, or `device_id`
+- concurrency control settings
+  - such as thread-pool size, timeout, and retry strategy
+- request and response schema
+  - so upstream callers and the gateway agree on field conventions
+
+The key boundary is:
+
+- this project handles request tracking, scheduling, and result mapping
+- the backend model service still generates the actual inference output
+
+So if the backend is unstable, the gateway can help manage flow, but it does not replace the model service itself.
 
 ## How It Helps Others
 
@@ -116,3 +150,23 @@ llm-uuid-dispatcher/
     ├── request_example.json
     └── stress_test.py
 ```
+
+## Quick Start Idea
+
+```bash
+# 1. prepare an OpenAI-compatible model-serving backend
+# 2. implement or connect the gateway layer from this repo
+# 3. validate the full request chain with a uuid-based request example
+```
+
+## A More Accurate Mental Model
+
+It is best to think about this project as:
+
+- a request-management layer in front of model serving
+- not a replacement for the inference backend itself
+
+So the practical order is:
+
+- get model serving working first
+- then use this repository to add request tracking and concurrent dispatch
